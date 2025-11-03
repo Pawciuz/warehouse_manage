@@ -1,0 +1,46 @@
+import { redirect } from "next/navigation";
+import { auth } from "../../src/auth/config";
+import { prisma } from "../../src/lib/db";
+import UsersTable from "./UsersTable";
+
+export default async function ManagerPage() {
+  const session = await auth();
+  if (!session || (session.user as any).role !== "MANAGER") redirect("/");
+  const PAGE_SIZE = 3;
+  const users = await prisma.users.findMany({
+    include: { roles: true },
+    orderBy: { id: "asc" },
+    take: PAGE_SIZE,
+  });
+  const operations = await prisma.operations.findMany({
+    include: { users: true, items: true },
+    orderBy: { created_at: "desc" },
+    take: 50,
+  });
+  return (
+    <main className="p-6 grid gap-8">
+      <section>
+        <h2 className="text-xl font-semibold mb-3">Pracownicy</h2>
+        <UsersTable initialUsers={users as any} pageSize={PAGE_SIZE} />
+      </section>
+      <section>
+        <h2 className="text-xl font-semibold mb-3">Ostatnie operacje</h2>
+        <div className="grid gap-2">
+          {operations.map((op) => (
+            <div
+              key={op.id}
+              className="border rounded p-3 flex items-center justify-between"
+            >
+              <div>
+                {op.users.full_name} • {op.items.name}
+              </div>
+              <div className="text-sm text-gray-600">
+                {op.type} {op.quantity_before} → {op.quantity_after}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}

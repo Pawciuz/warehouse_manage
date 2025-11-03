@@ -1,0 +1,73 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model categories {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique(map: "name") @db.VarChar(255)
+  description String? @db.Text
+  items       items[]
+}
+
+model items {
+  id          Int          @id @default(autoincrement())
+  category_id Int
+  name        String       @db.VarChar(255)
+  sku         String       @unique(map: "sku") @db.VarChar(100)
+  image_key   String?      @db.VarChar(512)
+  quantity    Int          @default(0)
+  location    String?      @db.VarChar(255)
+  created_at  DateTime?    @default(now()) @db.Timestamp(0)
+  updated_at  DateTime?    @default(now()) @db.Timestamp(0)
+  categories  categories   @relation(fields: [category_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "items_ibfk_1")
+  operations  operations[]
+
+  @@index([category_id], map: "category_id")
+}
+
+model operations {
+  id              Int             @id @default(autoincrement())
+  user_id         Int
+  item_id         Int
+  type            operations_type
+  quantity_before Int?
+  quantity_after  Int?
+  notes           String?         @db.Text
+  created_at      DateTime?       @default(now()) @db.Timestamp(0)
+  users           users           @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "operations_ibfk_1")
+  items           items           @relation(fields: [item_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "operations_ibfk_2")
+
+  @@index([item_id], map: "item_id")
+  @@index([user_id], map: "user_id")
+}
+
+model roles {
+  id    Int     @id @default(autoincrement())
+  name  String  @unique(map: "name") @db.VarChar(50)
+  users users[]
+}
+
+model users {
+  id            Int          @id @default(autoincrement())
+  email         String       @unique(map: "email") @db.VarChar(255)
+  password_hash String       @db.VarChar(255)
+  full_name     String       @db.VarChar(255)
+  role_id       Int
+  created_at    DateTime?    @default(now()) @db.Timestamp(0)
+  operations    operations[]
+  roles         roles        @relation(fields: [role_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "users_ibfk_1")
+
+  @@index([role_id], map: "role_id")
+}
+
+enum operations_type {
+  ADD
+  REMOVE
+  UPDATE
+}

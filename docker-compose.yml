@@ -1,0 +1,76 @@
+version: "3.9"
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: warehouse_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: warehouse
+      MYSQL_USER: warehouse
+      MYSQL_PASSWORD: warehousepassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  localstack:
+    image: localstack/localstack:3
+    container_name: warehouse_localstack
+    restart: unless-stopped
+    environment:
+      SERVICES: s3
+      DEBUG: "1"
+      AWS_DEFAULT_REGION: eu-central-1
+      LS_LOG: info
+    ports:
+      - "4566:4566"
+    volumes:
+      - localstack_data:/var/lib/localstack
+      - ./docker/localstack/init:/etc/localstack/init/ready.d
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: warehouse_app
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=mysql://warehouse:warehousepassword@mysql:3306/warehouse
+      - S3_ENDPOINT=http://localstack:4566
+      - NEXTAUTH_URL=http://localhost:3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    volumes:
+      - ./:/app
+      - /app/node_modules
+
+  db_init:
+    image: mysql:8.0
+    container_name: warehouse_db_init
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ./docker/mysql/init:/init:ro
+    entrypoint: ["sh", "-c"]
+    command: >
+      "mysql -hmysql -uroot -prootpassword -e 'CREATE DATABASE IF NOT EXISTS warehouse;'
+      && mysql -hmysql -uroot -prootpassword warehouse < /init/01-schema.sql
+      && mysql -hmysql -uroot -prootpassword warehouse < /init/02-seed.sql
+      && mysql -hmysql -uroot -prootpassword warehouse < /init/03-auth.sql"
+    restart: "no"
+
+volumes:
+  mysql_data:
+  localstack_data:
