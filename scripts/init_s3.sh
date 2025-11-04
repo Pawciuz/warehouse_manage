@@ -1,5 +1,5 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -e
 
 LOCALSTACK_CONTAINER=${LOCALSTACK_CONTAINER:-warehouse_localstack}
 BUCKET=${S3_BUCKET:-warehouse-images}

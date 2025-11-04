@@ -218,7 +218,6 @@ export default function InventoryClient({
               aria-label="Obraz"
               type="file"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              value={file ? trimFileName(file.name) : ""}
               className="border rounded px-3 py-2"
             />
           </div>

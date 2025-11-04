@@ -29,13 +29,23 @@ export default async function ManagerPage() {
           {operations.map((op) => (
             <div
               key={op.id}
-              className="border rounded p-3 flex items-center justify-between"
+              className="border rounded p-3"
             >
-              <div>
-                {op.users.full_name} • {op.items.name}
+              <div className="flex justify-between items-start mb-1">
+                <div className="font-medium">
+                  {op.users.full_name} • {op.items.name}
+                </div>
+                <div className="text-sm text-gray-600">
+                  {op.type} {op.quantity_before} → {op.quantity_after}
+                </div>
               </div>
-              <div className="text-sm text-gray-600">
-                {op.type} {op.quantity_before} → {op.quantity_after}
+              {op.notes && (
+                <div className="text-sm text-gray-500 mt-1">
+                  {op.notes}
+                </div>
+              )}
+              <div className="text-xs text-gray-400 mt-1">
+                {new Date(op.created_at).toLocaleString()}
               </div>
             </div>
           ))}

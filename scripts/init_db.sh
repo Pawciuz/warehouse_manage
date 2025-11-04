@@ -1,5 +1,5 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -e
 
 MYSQL_CONTAINER=${MYSQL_CONTAINER:-warehouse_mysql}
 MYSQL_USER=${MYSQL_USER:-root}

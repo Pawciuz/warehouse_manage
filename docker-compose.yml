@@ -51,24 +51,30 @@ services:
         condition: service_healthy
       localstack:
         condition: service_started
-    volumes:
-      - ./:/app
-      - /app/node_modules
 
-  db_init:
-    image: mysql:8.0
-    container_name: warehouse_db_init
+  init:
+    image: docker:24.0.6-cli
+    container_name: warehouse_init
     depends_on:
       mysql:
         condition: service_healthy
+      localstack:
+        condition: service_started
+    environment:
+      MYSQL_CONTAINER: warehouse_mysql
+      MYSQL_USER: root
+      MYSQL_PASSWORD: rootpassword
+      MYSQL_DB: warehouse
+      LOCALSTACK_CONTAINER: warehouse_localstack
+      S3_BUCKET: warehouse-images
     volumes:
-      - ./docker/mysql/init:/init:ro
-    entrypoint: ["sh", "-c"]
-    command: >
-      "mysql -hmysql -uroot -prootpassword -e 'CREATE DATABASE IF NOT EXISTS warehouse;'
-      && mysql -hmysql -uroot -prootpassword warehouse < /init/01-schema.sql
-      && mysql -hmysql -uroot -prootpassword warehouse < /init/02-seed.sql
-      && mysql -hmysql -uroot -prootpassword warehouse < /init/03-auth.sql"
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./scripts:/scripts
+      - ./docker/mysql/init:/docker/mysql/init
+    command: >-
+      sh -c "chmod +x /scripts/*.sh && 
+      /scripts/init_db.sh && 
+      /scripts/init_s3.sh"
     restart: "no"
 
 volumes:

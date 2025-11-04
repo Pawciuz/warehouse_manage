@@ -29,3 +29,16 @@ SELECT c.id, 'NVIDIA RTX 4070', 'GPU-RTX4070', NULL, 5, 'B2'
 FROM categories c WHERE c.name='GPU'
 ON DUPLICATE KEY UPDATE sku=sku;
 
+INSERT INTO operations (user_id, item_id, type, quantity_before, quantity_after, notes, created_at)
+SELECT 
+    u.id AS user_id,
+    i.id AS item_id,
+    'ADD' AS type,
+    i.quantity AS quantity_before,
+    i.quantity + 2 AS quantity_after,
+    'Dostawa towaru' AS notes,
+    NOW() - INTERVAL 2 DAY AS created_at
+FROM users u, items i 
+WHERE u.email = 'worker@example.com' 
+AND i.sku = 'CPU-I7-12700K'
+LIMIT 1;

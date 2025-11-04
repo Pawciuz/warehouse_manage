@@ -14,11 +14,111 @@ export default function UsersTable({
   const [opsFor, setOpsFor] = useState<{ userId: number; name: string } | null>(
     null
   );
+  const [editingUser, setEditingUser] = useState<any>(null);
   const [ops, setOps] = useState<any[] | null>(null);
   const [afterStack, setAfterStack] = useState<(number | null)[]>([null]);
   const [nextAfter, setNextAfter] = useState<number | null>(
-    users.length === pageSize ? users[users.length - 1].id : null
+    users.length === pageSize ? users[users.length - 1]?.id ?? null : null
   );
+  const [formData, setFormData] = useState({
+    full_name: '',
+    email: '',
+    password: '',
+    confirmPassword: ''
+  });
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+    // Clear error when user types
+    if (formErrors[name as keyof typeof formErrors]) {
+      setFormErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[name];
+        return newErrors;
+      });
+    }
+  };
+
+  const validateForm = () => {
+    const errors: Record<string, string> = {};
+    if (!formData.full_name.trim()) {
+      errors.full_name = 'Imię i nazwisko jest wymagane';
+    }
+    if (!formData.email) {
+      errors.email = 'Email jest wymagany';
+    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+      errors.email = 'Nieprawidłowy format email';
+    }
+    if (formData.password && formData.password !== formData.confirmPassword) {
+      errors.confirmPassword = 'Hasła nie są identyczne';
+    }
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleEditUser = async (e: React.FormEvent) => {
+  e.preventDefault();
+  if (!validateForm() || !editingUser) return;
+
+  setBusy(true);
+  try {
+    const updateData: any = {
+      full_name: formData.full_name,
+      email: formData.email
+    };
+    
+    // Only include password if it was changed
+    if (formData.password) {
+      updateData.password = formData.password;
+    }
+
+    const res = await fetch(`/api/admin/users/${editingUser.id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    const responseText = await res.text();
+    let responseData;
+    
+    try {
+      responseData = responseText ? JSON.parse(responseText) : {};
+    } catch (e) {
+      console.error('Failed to parse response:', responseText);
+      throw new Error('Nieprawidłowa odpowiedź z serwera');
+    }
+
+    if (!res.ok) {
+      const errorMessage = typeof responseData === 'string' ? responseData : responseData.message || 'Błąd podczas aktualizacji użytkownika';
+      throw new Error(errorMessage);
+    }
+
+    // Refresh the users list
+    await loadAfter(afterStack[afterStack.length - 1] ?? null);
+    setEditingUser(null);
+    setFormData({
+      full_name: '',
+      email: '',
+      password: '',
+      confirmPassword: ''
+    });
+    
+    // Show success message
+    alert('Dane użytkownika zostały zaktualizowane');
+  } catch (error) {
+    console.error('Error updating user:', error);
+    alert(error instanceof Error ? error.message : 'Wystąpił błąd');
+  } finally {
+    setBusy(false);
+  }
+};
 
   const loadAfter = async (after: number | null) => {
     setBusy(true);
@@ -109,6 +209,22 @@ export default function UsersTable({
                   >
                     Usuń
                   </button>
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      setEditingUser(u);
+                      setFormData({
+                        full_name: u.full_name,
+                        email: u.email,
+                        password: '',
+                        confirmPassword: ''
+                      });
+                      setFormErrors({});
+                    }}
+                    className="px-3 py-1.5 rounded border text-sm text-blue-600 border-blue-200 bg-blue-50 hover:bg-blue-100 disabled:opacity-50 ml-2"
+                  >
+                    Edytuj
+                  </button>
                 </td>
               </tr>
             ))}
@@ -150,6 +266,99 @@ export default function UsersTable({
         </div>
       </div>
 
+      {/* Edit User Modal */}
+      {editingUser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-semibold mb-4">Edytuj użytkownika</h3>
+            <form onSubmit={handleEditUser}>
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Imię i nazwisko
+                </label>
+                <input
+                  type="text"
+                  name="full_name"
+                  value={formData.full_name}
+                  onChange={handleInputChange}
+                  className={`w-full p-2 border rounded ${
+                    formErrors.full_name ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                />
+                {formErrors.full_name && (
+                  <p className="text-red-500 text-xs mt-1">{formErrors.full_name}</p>
+                )}
+              </div>
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  className={`w-full p-2 border rounded ${
+                    formErrors.email ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                />
+                {formErrors.email && (
+                  <p className="text-red-500 text-xs mt-1">{formErrors.email}</p>
+                )}
+              </div>
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Nowe hasło (pozostaw puste, aby nie zmieniać)
+                </label>
+                <input
+                  type="password"
+                  name="password"
+                  value={formData.password}
+                  onChange={handleInputChange}
+                  className="w-full p-2 border border-gray-300 rounded"
+                />
+              </div>
+              {formData.password && (
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Potwierdź nowe hasło
+                  </label>
+                  <input
+                    type="password"
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
+                    onChange={handleInputChange}
+                    className={`w-full p-2 border rounded ${
+                      formErrors.confirmPassword ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                  />
+                  {formErrors.confirmPassword && (
+                    <p className="text-red-500 text-xs mt-1">{formErrors.confirmPassword}</p>
+                  )}
+                </div>
+              )}
+              <div className="flex justify-end gap-2 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  className="px-4 py-2 border rounded text-sm"
+                  disabled={busy}
+                >
+                  Anuluj
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-blue-600 text-white rounded text-sm disabled:opacity-50"
+                  disabled={busy}
+                >
+                  {busy ? 'Zapisywanie...' : 'Zapisz zmiany'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {opsFor && ops && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded p-4 w-full max-w-2xl grid gap-3">
@@ -169,27 +378,36 @@ export default function UsersTable({
               <table className="min-w-full">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="text-left p-2 text-sm text-gray-600">
+                    <th className="text-left p-2 text-sm text-gray-600 w-40">
                       Data
                     </th>
-                    <th className="text-left p-2 text-sm text-gray-600">Typ</th>
+                    <th className="text-left p-2 text-sm text-gray-600 w-24">
+                      Typ
+                    </th>
                     <th className="text-left p-2 text-sm text-gray-600">
                       Przedmiot
                     </th>
-                    <th className="text-left p-2 text-sm text-gray-600">
+                    <th className="text-left p-2 text-sm text-gray-600 w-32">
                       Ilość
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {ops.map((o: any) => (
-                    <tr key={o.id} className="border-t">
-                      <td className="p-2 text-sm">
+                    <tr key={o.id} className="border-t hover:bg-gray-50">
+                      <td className="p-2 text-sm align-top">
                         {new Date(o.created_at).toLocaleString()}
                       </td>
-                      <td className="p-2 text-sm">{o.type}</td>
-                      <td className="p-2 text-sm">{o.items?.name}</td>
-                      <td className="p-2 text-sm">
+                      <td className="p-2 text-sm align-top">{o.type}</td>
+                      <td className="p-2 text-sm align-top">
+                        <div className="font-medium">{o.items?.name}</div>
+                        {o.notes && (
+                          <div className="text-xs text-gray-500 mt-1">
+                            {o.notes}
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-2 text-sm align-top">
                         {o.quantity_before} → {o.quantity_after}
                       </td>
                     </tr>

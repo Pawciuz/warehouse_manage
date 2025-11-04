@@ -1,15 +1,27 @@
-FROM oven/bun:latest
+FROM oven/bun:latest as BUILD_IMAGE
 WORKDIR /app
 # System deps for Prisma engines (OpenSSL)
 USER root
 RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 COPY package*.json bun.lockb ./
-RUN bun ci
-COPY . .
+RUN bun install
 ENV PRISMA_CLI_BINARY_TARGETS="debian-openssl-3.0.x"
-RUN bunx prisma generate
+COPY . .
+RUN bun prisma generate
 RUN bun run build
+
+FROM oven/bun:latest
+WORKDIR /app
+# Install OpenSSL for Prisma
+USER root
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+COPY --from=BUILD_IMAGE /app/package.json ./package.json
+COPY --from=BUILD_IMAGE /app/node_modules ./node_modules
+COPY --from=BUILD_IMAGE /app/.next ./.next
+COPY --from=BUILD_IMAGE /app/public ./public
+COPY --from=BUILD_IMAGE /app/prisma ./prisma
 EXPOSE 3000
 CMD ["bun","run","start"]
 
