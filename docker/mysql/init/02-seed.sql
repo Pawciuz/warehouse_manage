@@ -3,12 +3,12 @@ INSERT INTO roles (name) VALUES ('WORKER') ON DUPLICATE KEY UPDATE name=name;
 INSERT INTO roles (name) VALUES ('MANAGER') ON DUPLICATE KEY UPDATE name=name;
 
 INSERT INTO users (email, password_hash, full_name, role_id)
-SELECT 'manager@example.com', '$2b$10$1l9B8Wv3H7a6gQ0I3dPzNerx6b2L1j5mA2x7m3G0dM8yY2Jc7wH3a', 'Manager User', r.id
+SELECT 'manager@example.com', '$2b$10$d8rY5U9nH7M71w8dFoAlluegtLxuUB2A/oAXIrCBAwSIBGdOmkmsi', 'Manager User', r.id
 FROM roles r WHERE r.name = 'MANAGER'
 ON DUPLICATE KEY UPDATE email=email;
 
 INSERT INTO users (email, password_hash, full_name, role_id)
-SELECT 'worker@example.com', '$2b$10$1l9B8Wv3H7a6gQ0I3dPzNerx6b2L1j5mA2x7m3G0dM8yY2Jc7wH3a', 'Worker User', r.id
+SELECT 'worker@example.com', '$2b$10$d8rY5U9nH7M71w8dFoAlluegtLxuUB2A/oAXIrCBAwSIBGdOmkmsi', 'Worker User', r.id
 FROM roles r WHERE r.name = 'WORKER'
 ON DUPLICATE KEY UPDATE email=email;
 

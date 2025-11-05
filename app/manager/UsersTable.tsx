@@ -4,9 +4,11 @@ import { useState } from "react";
 export default function UsersTable({
   initialUsers,
   pageSize,
+  initialNextAfter,
 }: {
   initialUsers: any[];
   pageSize: number;
+  initialNextAfter: number | null;
 }) {
   const [users, setUsers] = useState(initialUsers);
   const [total, setTotal] = useState<number | null>(null);
@@ -17,9 +19,7 @@ export default function UsersTable({
   const [editingUser, setEditingUser] = useState<any>(null);
   const [ops, setOps] = useState<any[] | null>(null);
   const [afterStack, setAfterStack] = useState<(number | null)[]>([null]);
-  const [nextAfter, setNextAfter] = useState<number | null>(
-    users.length === pageSize ? users[users.length - 1]?.id ?? null : null
-  );
+  const [nextAfter, setNextAfter] = useState<number | null>(initialNextAfter);
   const [formData, setFormData] = useState({
     full_name: '',
     email: '',
@@ -253,10 +253,9 @@ export default function UsersTable({
           <button
             disabled={busy || !canNext}
             onClick={() => {
-              const current = afterStack[afterStack.length - 1] ?? null;
               const next = nextAfter;
               if (next === null) return;
-              setAfterStack([...afterStack, current]);
+              setAfterStack([...afterStack, next]);
               loadAfter(next);
             }}
             className="px-3 py-1.5 rounded border text-sm disabled:opacity-50"

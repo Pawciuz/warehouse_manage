@@ -8,7 +8,7 @@ COPY package*.json bun.lockb ./
 RUN bun install
 ENV PRISMA_CLI_BINARY_TARGETS="debian-openssl-3.0.x"
 COPY . .
-RUN bun prisma generate
+RUN bunx --bun prisma generate
 RUN bun run build
 
 FROM oven/bun:latest

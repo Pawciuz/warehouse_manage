@@ -12,6 +12,8 @@ export default async function ManagerPage() {
     orderBy: { id: "asc" },
     take: PAGE_SIZE,
   });
+  // Calculate nextAfter for pagination
+  const nextAfter = users.length === PAGE_SIZE ? users[users.length - 1].id : null;
   const operations = await prisma.operations.findMany({
     include: { users: true, items: true },
     orderBy: { created_at: "desc" },
@@ -21,7 +23,7 @@ export default async function ManagerPage() {
     <main className="p-6 grid gap-8">
       <section>
         <h2 className="text-xl font-semibold mb-3">Pracownicy</h2>
-        <UsersTable initialUsers={users as any} pageSize={PAGE_SIZE} />
+        <UsersTable initialUsers={users as any} pageSize={PAGE_SIZE} initialNextAfter={nextAfter} />
       </section>
       <section>
         <h2 className="text-xl font-semibold mb-3">Ostatnie operacje</h2>
