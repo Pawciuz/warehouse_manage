@@ -171,7 +171,7 @@ export default function InventoryClient({
   return (
     <div className="grid gap-6">
       {canCreate && (
-        <div className="border rounded p-4 grid gap-3">
+        <div className="border dark:border-gray-700 rounded p-4 grid gap-3 bg-white dark:bg-gray-800">
           <h2 className="text-lg font-semibold">Dodaj przedmiot</h2>
           <div className="grid gap-2 sm:grid-cols-2">
             <input
@@ -179,20 +179,20 @@ export default function InventoryClient({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nazwa"
-              className="border rounded px-3 py-2"
+              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
             />
             <input
               aria-label="SKU"
               value={sku}
               onChange={(e) => setSku(e.target.value)}
               placeholder="SKU"
-              className="border rounded px-3 py-2"
+              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
             />
             <select
               aria-label="Kategoria"
               value={categoryId}
               onChange={(e) => setCategoryId(Number(e.target.value))}
-              className="border rounded px-3 py-2"
+              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -205,26 +205,26 @@ export default function InventoryClient({
               type="number"
               value={quantity}
               onChange={(e) => setQuantity(Number(e.target.value))}
-              className="border rounded px-3 py-2"
+              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             />
             <input
               aria-label="Lokalizacja"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="Lokalizacja"
-              className="border rounded px-3 py-2"
+              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
             />
             <input
               aria-label="Obraz"
               type="file"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="border rounded px-3 py-2"
+              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             />
           </div>
           <button
             disabled={busy}
             onClick={handleCreate}
-            className="px-4 py-2 rounded bg-green-600 text-white disabled:opacity-50"
+            className="px-4 py-2 rounded bg-green-600 dark:bg-green-700 text-white disabled:opacity-50 hover:bg-green-700 dark:hover:bg-green-800"
           >
             Dodaj
           </button>
@@ -235,7 +235,7 @@ export default function InventoryClient({
         {items.map((i) => (
           <div
             key={i.id}
-            className="border rounded p-3 flex items-center justify-between gap-3"
+            className="border dark:border-gray-700 rounded p-3 flex items-center justify-between gap-3 bg-white dark:bg-gray-800"
           >
             <div className="flex items-center gap-3">
               {i.imageKey || i.image_key ? (
@@ -247,7 +247,7 @@ export default function InventoryClient({
               ) : null}
               <div className="flex flex-col">
                 <span className="font-medium">{i.name}</span>
-                <span className="text-sm text-gray-600">
+                <span className="text-sm text-gray-600 dark:text-gray-400">
                   {(i.category?.name || i.categories?.name) ?? ""} • {i.sku}
                 </span>
               </div>
@@ -265,7 +265,7 @@ export default function InventoryClient({
                       handleUpdateQuantity(i.id, Number(e.target.value));
                     }}
                     disabled={!canModify}
-                    className="w-24 border rounded px-2 py-1 disabled:opacity-60"
+                    className="w-24 border dark:border-gray-600 rounded px-2 py-1 disabled:opacity-60 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                   />
                 );
               })()}
@@ -273,7 +273,7 @@ export default function InventoryClient({
                 <button
                   disabled={busy}
                   onClick={() => openEdit(i)}
-                  className="px-3 py-2 rounded bg-indigo-600 text-white disabled:opacity-50"
+                  className="px-3 py-2 rounded bg-indigo-600 dark:bg-indigo-700 text-white disabled:opacity-50 hover:bg-indigo-700 dark:hover:bg-indigo-800"
                 >
                   Edytuj
                 </button>
@@ -282,7 +282,7 @@ export default function InventoryClient({
                 <button
                   disabled={busy}
                   onClick={() => handleDelete(i.id)}
-                  className="px-3 py-2 rounded bg-red-600 text-white disabled:opacity-50"
+                  className="px-3 py-2 rounded bg-red-600 dark:bg-red-700 text-white disabled:opacity-50 hover:bg-red-700 dark:hover:bg-red-800"
                 >
                   Usuń
                 </button>
@@ -293,25 +293,25 @@ export default function InventoryClient({
       </div>
 
       {editing && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded p-4 w-full max-w-md grid gap-3">
+        <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded p-4 w-full max-w-md grid gap-3">
             <h3 className="text-lg font-semibold">Edytuj produkt</h3>
             <input
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              className="border rounded px-3 py-2"
+              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
               aria-label="Nazwa"
             />
             <input
               value={editSku}
               onChange={(e) => setEditSku(e.target.value)}
-              className="border rounded px-3 py-2"
+              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
               aria-label="SKU"
             />
             <select
               value={editCat}
               onChange={(e) => setEditCat(Number(e.target.value))}
-              className="border rounded px-3 py-2"
+              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
               aria-label="Kategoria"
             >
               {categories.map((c) => (
@@ -324,13 +324,13 @@ export default function InventoryClient({
               type="number"
               value={editQty}
               onChange={(e) => setEditQty(Number(e.target.value))}
-              className="border rounded px-3 py-2"
+              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
               aria-label="Ilość"
             />
             <input
               value={editLoc}
               onChange={(e) => setEditLoc(e.target.value)}
-              className="border rounded px-3 py-2"
+              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
               aria-label="Lokalizacja"
             />
             <div className="grid gap-1">
@@ -338,20 +338,20 @@ export default function InventoryClient({
                 aria-label="Nowy obraz"
                 type="file"
                 onChange={(e) => setEditFile(e.target.files?.[0] ?? null)}
-                className="border rounded px-3 py-2"
+                className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
               />
             </div>
             <div className="flex items-center justify-end gap-2">
               <button
                 onClick={() => setEditing(null)}
-                className="px-3 py-2 rounded border"
+                className="px-3 py-2 rounded border dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
               >
                 Anuluj
               </button>
               <button
                 disabled={busy}
                 onClick={saveEdit}
-                className="px-3 py-2 rounded bg-green-600 text-white disabled:opacity-50"
+                className="px-3 py-2 rounded bg-green-600 dark:bg-green-700 text-white disabled:opacity-50 hover:bg-green-700 dark:hover:bg-green-800"
               >
                 Zapisz
               </button>

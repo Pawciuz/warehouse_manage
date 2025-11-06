@@ -33,6 +33,12 @@ services:
     volumes:
       - localstack_data:/var/lib/localstack
       - ./docker/localstack/init:/etc/localstack/init/ready.d
+    healthcheck:
+      test: ["CMD", "awslocal", "s3", "ls"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
   app:
     build:
       context: .
@@ -50,7 +56,7 @@ services:
       mysql:
         condition: service_healthy
       localstack:
-        condition: service_started
+        condition: service_healthy
 
   init:
     image: docker:24.0.6-cli
@@ -59,7 +65,7 @@ services:
       mysql:
         condition: service_healthy
       localstack:
-        condition: service_started
+        condition: service_healthy
     environment:
       MYSQL_CONTAINER: warehouse_mysql
       MYSQL_USER: root

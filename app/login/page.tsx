@@ -29,7 +29,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center p-6">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm p-6 border rounded flex flex-col gap-4"
+        className="w-full max-w-sm p-6 border dark:border-gray-700 rounded flex flex-col gap-4 bg-white dark:bg-gray-800"
       >
         <h1 className="text-xl font-semibold">Logowanie</h1>
         <input
@@ -38,7 +38,7 @@ export default function LoginPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Email"
-          className="border rounded px-3 py-2"
+          className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
           required
         />
         <input
@@ -47,17 +47,17 @@ export default function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Hasło"
-          className="border rounded px-3 py-2"
+          className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
           required
         />
         {error && (
-          <div className="text-red-600 text-sm" role="alert">
+          <div className="text-red-600 dark:text-red-400 text-sm" role="alert">
             {error}
           </div>
         )}
         <button
           type="submit"
-          className="px-4 py-2 rounded bg-blue-600 text-white"
+          className="px-4 py-2 rounded bg-blue-600 dark:bg-blue-700 text-white hover:bg-blue-700 dark:hover:bg-blue-800"
         >
           Zaloguj
         </button>
