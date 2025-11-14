@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Category = { id: number; name: string };
@@ -45,6 +45,77 @@ export default function InventoryClient({
   const [editLoc, setEditLoc] = useState("");
   const [editCat, setEditCat] = useState<number>(categories[0]?.id ?? 0);
   const [editFile, setEditFile] = useState<File | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [editErrors, setEditErrors] = useState<Record<string, string>>({});
+  const [apiError, setApiError] = useState<string>("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const editFileInputRef = useRef<HTMLInputElement>(null);
+
+  const validateCreateForm = () => {
+    const newErrors: Record<string, string> = {};
+    
+    if (!name.trim()) {
+      newErrors.name = "Nazwa jest wymagana";
+    }
+    
+    if (!sku.trim()) {
+      newErrors.sku = "SKU jest wymagane";
+    } else if (!/^[A-Z0-9-]+$/i.test(sku)) {
+      newErrors.sku = "SKU może zawierać tylko litery, cyfry i myślniki";
+    }
+    
+    if (!categoryId) {
+      newErrors.categoryId = "Kategoria jest wymagana";
+    }
+    
+    if (quantity < 0) {
+      newErrors.quantity = "Ilość nie może być ujemna";
+    }
+    
+    if (file && file.size > 5 * 1024 * 1024) {
+      newErrors.file = "Plik nie może być większy niż 5MB";
+    }
+    
+    if (file && !file.type.startsWith("image/")) {
+      newErrors.file = "Plik musi być obrazem";
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const validateEditForm = () => {
+    const newErrors: Record<string, string> = {};
+    
+    if (!editName.trim()) {
+      newErrors.name = "Nazwa jest wymagana";
+    }
+    
+    if (!editSku.trim()) {
+      newErrors.sku = "SKU jest wymagane";
+    } else if (!/^[A-Z0-9-]+$/i.test(editSku)) {
+      newErrors.sku = "SKU może zawierać tylko litery, cyfry i myślniki";
+    }
+    
+    if (!editCat) {
+      newErrors.categoryId = "Kategoria jest wymagana";
+    }
+    
+    if (editQty < 0) {
+      newErrors.quantity = "Ilość nie może być ujemna";
+    }
+    
+    if (editFile && editFile.size > 5 * 1024 * 1024) {
+      newErrors.file = "Plik nie może być większy niż 5MB";
+    }
+    
+    if (editFile && !editFile.type.startsWith("image/")) {
+      newErrors.file = "Plik musi być obrazem";
+    }
+    
+    setEditErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const trimFileName = (name: string, max = 32) => {
     if (name.length <= max) return name;
@@ -60,6 +131,13 @@ export default function InventoryClient({
   }, []);
 
   const handleCreate = async () => {
+    setApiError("");
+    setErrors({});
+    
+    if (!validateCreateForm()) {
+      return;
+    }
+    
     setBusy(true);
     try {
       let imageKey: string | undefined;
@@ -67,7 +145,10 @@ export default function InventoryClient({
         const fd = new FormData();
         fd.append("file", file);
         const up = await fetch("/api/upload", { method: "POST", body: fd });
-        if (!up.ok) throw new Error("upload failed");
+        if (!up.ok) {
+          const errorText = await up.text();
+          throw new Error(errorText || "Nie udało się wgrać pliku");
+        }
         const j = await up.json();
         imageKey = j.key;
       }
@@ -83,13 +164,22 @@ export default function InventoryClient({
           imageKey,
         }),
       });
-      if (!res.ok) throw new Error("create failed");
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || "Nie udało się dodać przedmiotu");
+      }
       setName("");
       setSku("");
       setQuantity(0);
       setLocation("");
       setFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      setErrors({});
       router.refresh();
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "Wystąpił błąd");
     } finally {
       setBusy(false);
     }
@@ -134,10 +224,29 @@ export default function InventoryClient({
     setEditLoc(it.location || "");
     setEditCat(it.category?.id || it.categories?.id || categories[0]?.id || 0);
     setEditFile(null);
+    setEditErrors({});
+    setApiError("");
+  };
+
+  const handleCancelEdit = () => {
+    setEditing(null);
+    setEditErrors({});
+    setApiError("");
+    if (editFileInputRef.current) {
+      editFileInputRef.current.value = "";
+    }
   };
 
   const saveEdit = async () => {
     if (!editing) return;
+    
+    setApiError("");
+    setEditErrors({});
+    
+    if (!validateEditForm()) {
+      return;
+    }
+    
     setBusy(true);
     try {
       if (editFile) {
@@ -147,7 +256,10 @@ export default function InventoryClient({
           method: "PUT",
           body: fd,
         });
-        if (!up.ok) throw new Error("image update failed");
+        if (!up.ok) {
+          const errorText = await up.text();
+          throw new Error(errorText || "Nie udało się wgrać pliku");
+        }
       }
       const res = await fetch(`/api/items/${editing.id}`, {
         method: "PUT",
@@ -160,9 +272,18 @@ export default function InventoryClient({
           categoryId: editCat,
         }),
       });
-      if (!res.ok) throw new Error("update failed");
+      if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(errorText || "Nie udało się zaktualizować przedmiotu");
+      }
       setEditing(null);
+      setEditErrors({});
+      if (editFileInputRef.current) {
+        editFileInputRef.current.value = "";
+      }
       router.refresh();
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "Wystąpił błąd");
     } finally {
       setBusy(false);
     }
@@ -173,53 +294,97 @@ export default function InventoryClient({
       {canCreate && (
         <div className="border dark:border-gray-700 rounded p-4 grid gap-3 bg-white dark:bg-gray-800">
           <h2 className="text-lg font-semibold">Dodaj przedmiot</h2>
+          {apiError && (
+            <div className="bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded">
+              {apiError}
+            </div>
+          )}
           <div className="grid gap-2 sm:grid-cols-2">
-            <input
-              aria-label="Nazwa"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Nazwa"
-              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
-            />
-            <input
-              aria-label="SKU"
-              value={sku}
-              onChange={(e) => setSku(e.target.value)}
-              placeholder="SKU"
-              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
-            />
-            <select
-              aria-label="Kategoria"
-              value={categoryId}
-              onChange={(e) => setCategoryId(Number(e.target.value))}
-              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <input
-              aria-label="Ilość"
-              type="number"
-              value={quantity}
-              onChange={(e) => setQuantity(Number(e.target.value))}
-              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-            />
-            <input
-              aria-label="Lokalizacja"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="Lokalizacja"
-              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
-            />
-            <input
-              aria-label="Obraz"
-              type="file"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-            />
+            <div className="flex flex-col gap-1">
+              <input
+                aria-label="Nazwa"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Nazwa"
+                className={`border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400 ${
+                  errors.name ? "border-red-500 dark:border-red-500" : ""
+                }`}
+              />
+              {errors.name && (
+                <span className="text-sm text-red-600 dark:text-red-400">{errors.name}</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <input
+                aria-label="SKU"
+                value={sku}
+                onChange={(e) => setSku(e.target.value)}
+                placeholder="SKU"
+                className={`border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400 ${
+                  errors.sku ? "border-red-500 dark:border-red-500" : ""
+                }`}
+              />
+              {errors.sku && (
+                <span className="text-sm text-red-600 dark:text-red-400">{errors.sku}</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <select
+                aria-label="Kategoria"
+                value={categoryId}
+                onChange={(e) => setCategoryId(Number(e.target.value))}
+                className={`border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
+                  errors.categoryId ? "border-red-500 dark:border-red-500" : ""
+                }`}
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              {errors.categoryId && (
+                <span className="text-sm text-red-600 dark:text-red-400">{errors.categoryId}</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <input
+                aria-label="Ilość"
+                type="number"
+                value={quantity}
+                onChange={(e) => setQuantity(Number(e.target.value))}
+                className={`border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
+                  errors.quantity ? "border-red-500 dark:border-red-500" : ""
+                }`}
+              />
+              {errors.quantity && (
+                <span className="text-sm text-red-600 dark:text-red-400">{errors.quantity}</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <input
+                aria-label="Lokalizacja"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="Lokalizacja"
+                className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <input
+                ref={fileInputRef}
+                aria-label="Obraz"
+                type="file"
+                accept="image/*"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className={`border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
+                  errors.file ? "border-red-500 dark:border-red-500" : ""
+                }`}
+              />
+              {errors.file && (
+                <span className="text-sm text-red-600 dark:text-red-400">{errors.file}</span>
+              )}
+            </div>
           </div>
           <button
             disabled={busy}
@@ -296,54 +461,100 @@ export default function InventoryClient({
         <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center z-50">
           <div className="bg-white dark:bg-gray-800 rounded p-4 w-full max-w-md grid gap-3">
             <h3 className="text-lg font-semibold">Edytuj produkt</h3>
-            <input
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-              aria-label="Nazwa"
-            />
-            <input
-              value={editSku}
-              onChange={(e) => setEditSku(e.target.value)}
-              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-              aria-label="SKU"
-            />
-            <select
-              value={editCat}
-              onChange={(e) => setEditCat(Number(e.target.value))}
-              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-              aria-label="Kategoria"
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <input
-              type="number"
-              value={editQty}
-              onChange={(e) => setEditQty(Number(e.target.value))}
-              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-              aria-label="Ilość"
-            />
-            <input
-              value={editLoc}
-              onChange={(e) => setEditLoc(e.target.value)}
-              className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-              aria-label="Lokalizacja"
-            />
-            <div className="grid gap-1">
+            {apiError && (
+              <div className="bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded">
+                {apiError}
+              </div>
+            )}
+            <div className="flex flex-col gap-1">
               <input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className={`border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
+                  editErrors.name ? "border-red-500 dark:border-red-500" : ""
+                }`}
+                aria-label="Nazwa"
+                placeholder="Nazwa"
+              />
+              {editErrors.name && (
+                <span className="text-sm text-red-600 dark:text-red-400">{editErrors.name}</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <input
+                value={editSku}
+                onChange={(e) => setEditSku(e.target.value)}
+                className={`border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
+                  editErrors.sku ? "border-red-500 dark:border-red-500" : ""
+                }`}
+                aria-label="SKU"
+                placeholder="SKU"
+              />
+              {editErrors.sku && (
+                <span className="text-sm text-red-600 dark:text-red-400">{editErrors.sku}</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <select
+                value={editCat}
+                onChange={(e) => setEditCat(Number(e.target.value))}
+                className={`border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
+                  editErrors.categoryId ? "border-red-500 dark:border-red-500" : ""
+                }`}
+                aria-label="Kategoria"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              {editErrors.categoryId && (
+                <span className="text-sm text-red-600 dark:text-red-400">{editErrors.categoryId}</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <input
+                type="number"
+                value={editQty}
+                onChange={(e) => setEditQty(Number(e.target.value))}
+                className={`border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
+                  editErrors.quantity ? "border-red-500 dark:border-red-500" : ""
+                }`}
+                aria-label="Ilość"
+                placeholder="Ilość"
+              />
+              {editErrors.quantity && (
+                <span className="text-sm text-red-600 dark:text-red-400">{editErrors.quantity}</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <input
+                value={editLoc}
+                onChange={(e) => setEditLoc(e.target.value)}
+                className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                aria-label="Lokalizacja"
+                placeholder="Lokalizacja"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <input
+                ref={editFileInputRef}
                 aria-label="Nowy obraz"
                 type="file"
+                accept="image/*"
                 onChange={(e) => setEditFile(e.target.files?.[0] ?? null)}
-                className="border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                className={`border dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 ${
+                  editErrors.file ? "border-red-500 dark:border-red-500" : ""
+                }`}
               />
+              {editErrors.file && (
+                <span className="text-sm text-red-600 dark:text-red-400">{editErrors.file}</span>
+              )}
             </div>
             <div className="flex items-center justify-end gap-2">
               <button
-                onClick={() => setEditing(null)}
+                onClick={handleCancelEdit}
                 className="px-3 py-2 rounded border dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
               >
                 Anuluj

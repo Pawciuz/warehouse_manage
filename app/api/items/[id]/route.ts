@@ -69,18 +69,10 @@ export async function DELETE(
   }
   const before = await prisma.items.findUnique({ where: { id } });
   if (!before) return new NextResponse("Not Found", { status: 404 });
+  
+  await prisma.operations.deleteMany({ where: { item_id: id } });
+  
   await prisma.items.delete({ where: { id } });
-  const appUser = session.user?.email
-    ? await prisma.users.findUnique({ where: { email: session.user.email } })
-    : null;
-  await prisma.operations.create({
-    data: {
-      user_id: appUser?.id ?? 1,
-      item_id: id,
-      type: "REMOVE",
-      quantity_before: before.quantity,
-      quantity_after: 0,
-    },
-  });
+  
   return new NextResponse(null, { status: 204 });
 }
